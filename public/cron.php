@@ -20,6 +20,10 @@ if (!$viaCli && (setting('cron_token') === '' || !hash_equals(setting('cron_toke
     exit("Acesso negado.\n");
 }
 
+// Confere todas as cobranças em aberto (uma consulta à API por cobrança): sem limite de tempo.
+set_time_limit(0);
+ignore_user_abort(true);
+
 $log = [];
 
 /* 1. Marca cobranças vencidas */
@@ -29,7 +33,7 @@ $log[] = "Cobranças marcadas como vencidas: {$n}";
 /* 2. Reconciliação com o MercadoPago (fallback do webhook) */
 $reconciliadas = 0;
 if (trim(setting('mp_access_token')) !== '') {
-    $st = db()->query("SELECT * FROM charges WHERE status IN ('pendente','vencida') AND mp_preference_id IS NOT NULL ORDER BY id LIMIT 100");
+    $st = db()->query("SELECT * FROM charges WHERE status IN ('pendente','vencida') AND mp_preference_id IS NOT NULL ORDER BY id");
     foreach ($st->fetchAll() as $charge) {
         try {
             $pgto = mp_buscar_pagamento_por_referencia((int)$charge['id']);
@@ -48,7 +52,7 @@ $log[] = "Pagamentos reconciliados via API (MercadoPago): {$reconciliadas}";
 $reconciliadasSicoob = 0;
 if (sicoob_configurado()) {
     $st = db()->query("SELECT * FROM charges WHERE status IN ('pendente','vencida')
-        AND (sicoob_txid IS NOT NULL OR sicoob_nosso_numero IS NOT NULL) ORDER BY id LIMIT 100");
+        AND (sicoob_txid IS NOT NULL OR sicoob_nosso_numero IS NOT NULL) ORDER BY id");
     foreach ($st->fetchAll() as $charge) {
         try {
             if (!empty($charge['sicoob_txid'])) {
