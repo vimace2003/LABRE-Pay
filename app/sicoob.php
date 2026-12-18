@@ -317,8 +317,14 @@ function sicoob_garantir_boleto(array $charge, array $member): array
         'codigoEspecieDocumento' => 'DM',
         'dataEmissao' => date('Y-m-d'),
         'seuNumero' => 'labrepay-' . $charge['id'],
-        'identificacaoEmissaoBoleto' => 1,
-        'identificacaoDistribuicaoBoleto' => 1,
+        // 2 = beneficiário (emite e distribui), como no convênio; 1 seria o banco.
+        'identificacaoEmissaoBoleto' => 2,
+        'identificacaoDistribuicaoBoleto' => 2,
+        'numeroParcela' => 1,
+        // Obrigatórios mesmo sem desconto/multa/juros; sobrescritos abaixo quando houver.
+        'tipoDesconto' => 0,
+        'tipoMulta' => 0,
+        'tipoJurosMora' => 3,
         'valor' => (float)$charge['valor'],
         'dataVencimento' => $charge['vencimento'],
         'pagador' => [
